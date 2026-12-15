@@ -8,26 +8,16 @@ An end-to-end machine learning system that predicts whether a borrower will beco
 
 ## Try it
 
-Open the live demo, go to `POST /predict`, click **Try it out** and run this sample borrower:
+Open the live demo, press *Fill high-risk example, then **Score this borrower*. The page shows the default probability on a dial, an approve or decline decision against the cost-based cutoff, and the groups of inputs that drove the score.
 
-```json
-{
-  "utilization": 1.096, "age": 40,
-  "past_due_30_59": 3, "past_due_60_89": 2, "times_90_days_late": 3,
-  "debt_ratio": 0.4, "monthly_income": 3083,
-  "open_credit_lines": 8, "real_estate_loans": 1, "dependents": 3
-}
-```
+![Live demo](reports/figures/api_demo.png)
 
-Or from the terminal:
+The interactive API documentation is at /docs. To call the API directly:
 
 ```bash
 curl -X POST https://credit-risk-ml-z6yh.onrender.com/predict \
   -H "Content-Type: application/json" \
   -d '{"utilization":1.096,"age":40,"past_due_30_59":3,"past_due_60_89":2,"times_90_days_late":3,"debt_ratio":0.4,"monthly_income":3083,"open_credit_lines":8,"real_estate_loans":1,"dependents":3}'
-```
-
-The response contains the default probability, the decision (approve or decline) and the top risk factors, for example Payment history and Credit utilization.
 
 ## Problem and metrics
 
@@ -44,7 +34,7 @@ The response contains the default probability, the decision (approve or decline)
 5. **Tuning:** randomized search (25 candidates) optimizing PR-AUC.
 6. **Threshold:** chosen from out-of-fold predictions by minimizing expected cost.
 7. **Explainability:** SHAP (global and per-borrower).
-8. **Serving:** FastAPI with input validation, Dockerized, deployed on Render.
+8. *Serving:* FastAPI with input validation, a single-page web UI, Dockerized, deployed on Render.
 
 ## Results
 
@@ -132,7 +122,7 @@ Then open `http://localhost:8001`.
 
 ```
 credit-risk-ml/
-├── app/            FastAPI service (schemas, endpoints)
+├── app/            FastAPI service and web UI (app/static/index.html)
 ├── src/            data cleaning and feature engineering
 ├── notebooks/      EDA, splitting, features, models, tuning, SHAP
 ├── models/         trained model, threshold config, saved caps
