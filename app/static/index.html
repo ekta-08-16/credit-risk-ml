@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit Risk Scorer</title>
+<style>
+:root{
+  --ink:#13293D; --ink2:#46596B; --line:#D6DEE6; --paper:#F3F6F9; --panel:#fff;
+  --accent:#1F6F8B; --accent-soft:#E3F0F5; --good:#1B7F5C; --good-soft:#E2F3EC;
+  --bad:#B42318; --bad-soft:#FBE9E7;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:"Iowan Old Style","Palatino Linotype",Georgia,serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+header{background:var(--ink);color:#fff;padding:22px 20px}
+.bar{max-width:1060px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{margin:0;font:600 26px/1.2 var(--serif)}
+header p{margin:4px 0 0;color:#B9C7D4;max-width:56ch;font-size:15px}
+header a{color:#fff;text-decoration:none;border:1px solid #4C6479;padding:8px 14px;border-radius:6px;font-size:14px;margin-left:8px}
+header a:hover,header a:focus-visible{background:#1E3A52;outline:none}
+main{max-width:1060px;margin:0 auto;padding:24px 20px 40px;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 22px 22px}
+fieldset{border:0;border-bottom:1px solid var(--line);margin:0;padding:18px 0}
+fieldset:last-of-type{border-bottom:0}
+legend{font:600 18px var(--serif);padding:0;margin-bottom:2px}
+.sub{margin:0 0 12px;color:var(--ink2);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+label{display:block;font-weight:600;font-size:14px}
+label small{display:block;font-weight:400;color:var(--ink2);margin:1px 0 5px;font-size:13px;line-height:1.35}
+input{width:100%;height:42px;padding:0 12px;border:1px solid #AEBBC8;border-radius:6px;font:inherit;color:var(--ink);background:#fff}
+input:focus{outline:3px solid #9CCBDD;border-color:var(--accent)}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:6px}
+.go{background:var(--ink);color:#fff;border:0;border-radius:6px;height:46px;padding:0 26px;font:600 16px var(--sans);cursor:pointer}
+.go:hover{background:#1E3A52}.go:focus-visible{outline:3px solid #9CCBDD}.go[disabled]{opacity:.6;cursor:wait}
+.link{background:none;border:0;color:var(--accent);font:600 14px var(--sans);cursor:pointer;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}
+aside{position:sticky;top:16px}
+@media(max-width:860px){aside{position:static}}
+.result{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px;min-height:340px}
+.empty{color:var(--ink2);text-align:center;padding:48px 8px}
+.empty b{display:block;font:600 20px var(--serif);color:var(--ink);margin-bottom:6px}
+.gauge{position:relative;width:260px;margin:0 auto}
+.gauge svg{display:block;width:100%}
+.pct{position:absolute;left:0;right:0;bottom:2px;text-align:center}
+.pct strong{display:block;font:600 44px/1 var(--serif)}
+.pct span{font-size:13px;color:var(--ink2)}
+.verdict{margin:18px 0 4px;padding:12px 14px;border-radius:8px;font-weight:600}
+.verdict.good{background:var(--good-soft);color:var(--good)}
+.verdict.bad{background:var(--bad-soft);color:var(--bad)}
+.verdict p{margin:2px 0 0;font-weight:400;color:var(--ink);font-size:14px}
+h2{font:600 18px var(--serif);margin:22px 0 4px}
+.factor{margin:12px 0}
+.factor div{display:flex;justify-content:space-between;font-size:14px}
+.track{height:8px;background:#E8EEF3;border-radius:4px;margin-top:5px;overflow:hidden}
+.fill{height:100%;background:var(--accent);border-radius:4px;width:0;transition:width .6s ease}
+.err{background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:12px 14px;font-size:14px}
+.note{font-size:13px;color:var(--ink2);margin-top:16px}
+footer{max-width:1060px;margin:0 auto;padding:0 20px 36px;color:var(--ink2);font-size:13px}
+@media(prefers-reduced-motion:reduce){.fill,.arc{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div>
+    <h1>Credit risk scorer</h1>
+    <p>Estimates the chance a borrower falls 90 or more days behind on payments within two years, and explains why.</p>
+  </div>
+  <div><a href="/docs">API docs</a><a href="https://github.com/ekta-08-16/credit-risk-ml">Source code</a></div>
+</div></header>
+
+<main>
+<form id="f" novalidate>
+  <fieldset>
+    <legend>Credit use</legend>
+    <p class="sub">How much of the available credit the borrower is using.</p>
+    <div class="grid">
+      <label>Credit utilization
+        <small>Balance divided by credit limit. 0.5 means half is used; above 1 means over the limit.</small>
+        <input name="utilization" type="number" step="0.01" min="0" required>
+      </label>
+      <label>Open credit lines and loans
+        <small>Cards, loans and mortgages currently open.</small>
+        <input name="open_credit_lines" type="number" step="1" min="0" required>
+      </label>
+      <label>Real estate loans
+        <small>Mortgages and home equity lines.</small>
+        <input name="real_estate_loans" type="number" step="1" min="0" required>
+      </label>
+      <label>Debt ratio
+        <small>Monthly debt payments divided by monthly income.</small>
+        <input name="debt_ratio" type="number" step="0.01" min="0" required>
+      </label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Payment history</legend>
+    <p class="sub">Number of times the borrower was late in the past two years.</p>
+    <div class="grid">
+      <label>30 to 59 days late<input name="past_due_30_59" type="number" step="1" min="0" required></label>
+      <label>60 to 89 days late<input name="past_due_60_89" type="number" step="1" min="0" required></label>
+      <label>90 or more days late<input name="times_90_days_late" type="number" step="1" min="0" required></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Borrower profile</legend>
+    <div class="grid">
+      <label>Age<input name="age" type="number" step="1" min="18" max="110" required></label>
+      <label>Monthly income <small>Optional. Leave blank if unknown.</small>
+        <input name="monthly_income" type="number" step="1" min="0"></label>
+      <label>Dependents <small>Optional. Leave blank if unknown.</small>
+        <input name="dependents" type="number" step="1" min="0"></label>
+    </div>
+  </fieldset>
+  <div class="actions">
+    <button class="go" id="go" type="submit">Score this borrower</button>
+    <button class="link" type="button" data-ex="high">Fill high-risk example</button>
+    <button class="link" type="button" data-ex="low">Fill low-risk example</button>
+  </div>
+</form>
+
+<aside><div class="result" id="out" aria-live="polite">
+  <div class="empty"><b>No score yet</b>Enter a borrower’s details, or fill an example, then choose Score this borrower.</div>
+</div></aside>
+</main>
+<footer>
+  Model: XGBoost trained on 120,000 borrowers from the public “Give Me Some Credit” data. On held-out data it reached ROC-AUC 0.871 and KS 0.586. The cutoff comes from an assumed 5 to 1 cost of missing a default versus declining a good borrower. This is a portfolio demo, not a lending decision tool.
+</footer>
+
+<script>
+const EX = {
+  high:{utilization:1.096,open_credit_lines:8,real_estate_loans:1,debt_ratio:0.4,past_due_30_59:3,past_due_60_89:2,times_90_days_late:3,age:40,monthly_income:3083,dependents:3},
+  low:{utilization:0.08,open_credit_lines:6,real_estate_loans:1,debt_ratio:0.2,past_due_30_59:0,past_due_60_89:0,times_90_days_late:0,age:52,monthly_income:7000,dependents:1}
+};
+const f = document.getElementById('f'), out = document.getElementById('out'), go = document.getElementById('go');
+document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => {
+  const ex = EX[b.dataset.ex];
+  for (const k in ex) f.elements[k].value = ex[k];
+});
+
+function payload(){
+  const o = {};
+  for (const el of f.elements){
+    if (!el.name) continue;
+    if (el.value === '') o[el.name] = null;
+    else o[el.name] = el.step === '1' ? parseInt(el.value, 10) : parseFloat(el.value);
+  }
+  return o;
+}
+function showError(msg){
+  out.innerHTML = '';
+  const d = document.createElement('div'); d.className = 'err'; d.textContent = msg; out.appendChild(d);
+}
+function render(r){
+  const p = r.default_probability, t = r.threshold, decline = r.decision === 'decline';
+  const L = Math.PI * 90, col = decline ? 'var(--bad)' : 'var(--good)';
+  const ang = Math.PI * (1 - t), tx = 100 + 90*Math.cos(ang), ty = 100 - 90*Math.sin(ang);
+  const tx2 = 100 + 74*Math.cos(ang), ty2 = 100 - 74*Math.sin(ang);
+  out.innerHTML = `
+    <div class="gauge">
+      <svg viewBox="0 0 200 112" aria-hidden="true">
+        <path d="M10 100 A90 90 0 0 1 190 100" fill="none" stroke="#E8EEF3" stroke-width="14" stroke-linecap="round"/>
+        <path class="arc" id="arc" d="M10 100 A90 90 0 0 1 190 100" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round"
+              stroke-dasharray="${L}" stroke-dashoffset="${L}" style="transition:stroke-dashoffset .7s ease"/>
+        <line x1="${tx2}" y1="${ty2}" x2="${tx}" y2="${ty}" stroke="#13293D" stroke-width="2.5"/>
+      </svg>
+      <div class="pct"><strong>${(p*100).toFixed(1)}%</strong><span>chance of default</span></div>
+    </div>
+    <div class="verdict ${decline ? 'bad' : 'good'}">${decline ? 'Decline' : 'Approve'}
+      <p>The dark mark on the dial is the cutoff at ${(t*100).toFixed(0)}%. This borrower’s score is ${decline ? 'above' : 'below'} it.</p>
+    </div>
+    <h2>What drives this score</h2>
+    <div id="fx"></div>
+    <p class="note">Bars show how strongly each group of inputs pushed the score toward default, from the SHAP-based explanation.</p>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.getElementById('arc').style.strokeDashoffset = L * (1 - Math.min(p, 1));
+  }));
+  const fx = document.getElementById('fx'), fs = r.top_risk_factors || [];
+  if (!fs.length){
+    fx.textContent = 'No input group is pushing this borrower toward default.';
+    return;
+  }
+  const max = Math.max(...fs.map(x => x.impact));
+  fs.forEach(x => {
+    const d = document.createElement('div'); d.className = 'factor';
+    const row = document.createElement('div');
+    const a = document.createElement('span'); a.textContent = x.factor;
+    const b = document.createElement('span'); b.textContent = '+' + x.impact.toFixed(2);
+    row.append(a, b);
+    const tr = document.createElement('div'); tr.className = 'track';
+    const fl = document.createElement('div'); fl.className = 'fill';
+    tr.appendChild(fl); d.append(row, tr); fx.appendChild(d);
+    requestAnimationFrame(() => requestAnimationFrame(() => fl.style.width = (x.impact / max * 100) + '%'));
+  });
+}
+
+f.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!f.checkValidity()){ f.reportValidity(); return; }
+  go.disabled = true; go.textContent = 'Scoring…';
+  const slow = setTimeout(() => { out.innerHTML = '<div class="empty"><b>Waking the server</b>Free hosting pauses when idle. This first request can take up to a minute.</div>'; }, 2500);
+  try{
+    const res = await fetch('/predict', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload())});
+    clearTimeout(slow);
+    const data = await res.json();
+    if (!res.ok){
+      const detail = Array.isArray(data.detail) ? data.detail.map(d => d.loc.slice(-1)[0] + ': ' + d.msg).join('; ') : 'The server could not score this input.';
+      showError('Check these inputs. ' + detail);
+    } else {
+      render(data);
+      if (window.matchMedia('(max-width:860px)').matches) out.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  } catch(err){
+    clearTimeout(slow);
+    showError('Could not reach the server. Check your connection and try again.');
+  } finally {
+    go.disabled = false; go.textContent = 'Score this borrower';
+  }
+});
+</script>
+</body>
+</html>

@@ -7,11 +7,13 @@ import pandas as pd
 import xgboost as xgb
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse   # replaces the RedirectResponse import
 
 from app.schemas import Borrower
 from src.features import add_features
 
 MODELS = Path(__file__).resolve().parent.parent / "models"
+STATIC = Path(__file__).resolve().parent / "static"
 model = joblib.load(MODELS / "model.joblib")
 cfg = json.load(open(MODELS / "config.json"))
 caps = json.load(open(MODELS / "caps.json"))
@@ -47,7 +49,7 @@ app = FastAPI(title="Credit Risk API")
 
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse(url="/docs")
+    return FileResponse(STATIC / "index.html")
 
 def prepare(b: Borrower) -> pd.DataFrame:
     row = {col: getattr(b, field) for field, col in FIELD_MAP.items()}
